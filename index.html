@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur de Portefeuille</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#07080d;--bg2:#0e1018;--bg3:#151721;
+  --border:#1e2235;--border2:#2a2f47;
+  --text:#c8cfe0;--text-dim:#5a6180;--text-bright:#eef1fc;
+  --accent:#3d7aff;--accent2:#00e5c8;--accent3:#ff6b3d;
+  --danger:#ff3d5a;--success:#00e5a0;--gold:#f0c040;--crisis:#ff2d6b;
+  --mono:'Courier Prime',monospace;--sans:'Barlow Condensed',sans-serif;--r:4px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 4px);pointer-events:none;z-index:9999;}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:200;gap:12px;flex-wrap:wrap;}
+.logo{display:flex;align-items:baseline;gap:10px;}
+.logo-main{font-size:17px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--text-bright);}
+.logo-sub{font-size:10px;letter-spacing:2px;color:var(--accent2);font-weight:500;text-transform:uppercase;}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.horizon-wrap{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:5px 10px;}
+.horizon-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);}
+input.hi{background:transparent;border:none;outline:none;color:var(--accent2);font-family:var(--mono);font-size:18px;font-weight:700;width:58px;text-align:right;}
+.horizon-unit{font-size:10px;color:var(--text-dim);letter-spacing:1px;}
+
+/* BUTTONS */
+.btn{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;border:none;cursor:pointer;border-radius:var(--r);padding:7px 14px;transition:all .15s;white-space:nowrap;}
+.btn-add{background:var(--accent);color:#fff;}.btn-add:hover{background:#5a8fff;transform:translateY(-1px);}
+.btn-run{background:var(--accent2);color:#07080d;}.btn-run:hover{background:#1fffd8;transform:translateY(-1px);}
+.btn-csv{background:transparent;color:var(--gold);border:1px solid rgba(240,192,64,.4);}.btn-csv:hover{background:rgba(240,192,64,.08);}
+.btn-crisis-csv{background:transparent;color:var(--crisis);border:1px solid rgba(255,45,107,.4);}.btn-crisis-csv:hover{background:rgba(255,45,107,.08);}
+.btn-del{background:transparent;color:var(--danger);border:1px solid var(--danger);padding:3px 9px;font-size:10px;}.btn-del:hover{background:rgba(255,61,90,.1);}
+.btn-sm{padding:5px 12px;font-size:10px;}
+.btn-crisis-add{background:transparent;color:var(--crisis);border:1px solid rgba(255,45,107,.4);}.btn-crisis-add:hover{background:rgba(255,45,107,.08);}
+.crisis-run-btn{background:var(--crisis);color:#fff;font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border:none;cursor:pointer;border-radius:var(--r);padding:9px 16px;width:100%;transition:all .15s;}
+.crisis-run-btn:hover{background:#ff5585;transform:translateY(-1px);}
+
+/* TABLE */
+.table-section{padding:16px 24px 0;}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;}
+.section-title{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);font-weight:600;}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:var(--bg3);padding:8px 9px;text-align:left;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);font-weight:600;border-bottom:1px solid var(--border2);white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:rgba(61,122,255,.03);}
+tbody td{padding:6px 9px;vertical-align:middle;}
+.color-swatch{width:24px;height:24px;border-radius:3px;border:2px solid rgba(255,255,255,.1);cursor:pointer;}
+.cell-name input{background:transparent;border:none;border-bottom:1px solid var(--border2);outline:none;color:var(--text-bright);font-family:var(--sans);font-size:12px;font-weight:500;width:96px;padding:2px 4px;}
+.cell-name input:focus{border-color:var(--accent);}
+.ni{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);outline:none;color:var(--accent2);font-family:var(--mono);font-size:11px;width:76px;padding:4px 6px;}
+.ni:focus{border-color:var(--accent);}
+.di{background:var(--bg3);border:1px solid rgba(240,192,64,.3);border-radius:var(--r);outline:none;color:var(--gold);font-family:var(--mono);font-size:11px;width:64px;padding:4px 6px;}
+.di:focus{border-color:var(--gold);}
+.fi{background:var(--bg3);border:1px solid rgba(255,45,107,.25);border-radius:var(--r);outline:none;color:var(--crisis);font-family:var(--mono);font-size:11px;width:70px;padding:4px 6px;}
+.fi:focus{border-color:var(--crisis);}
+.fs{background:var(--bg3);border:1px solid rgba(240,192,64,.3);border-radius:var(--r);outline:none;color:var(--gold);font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:1px;padding:4px 7px;cursor:pointer;}
+.ul{font-size:9px;color:var(--text-dim);margin-left:2px;}
+.ug{font-size:9px;color:var(--gold);opacity:.7;margin-left:2px;}
+.uf{font-size:9px;color:var(--crisis);opacity:.7;margin-left:2px;}
+
+/* RUN BAR */
+.run-bar{display:flex;align-items:center;gap:12px;padding:12px 24px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--bg2);flex-wrap:wrap;}
+select.mc-select{background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:12px;padding:5px 9px;border-radius:var(--r);outline:none;cursor:pointer;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 8px var(--success);animation:pulse 2s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.status-text{font-size:10px;letter-spacing:1px;color:var(--text-dim);}
+
+/* CHARTS ROW */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px 24px 0;}
+@media(max-width:900px){.charts-row{grid-template-columns:1fr;}}
+.chart-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;min-width:0;}
+.chart-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+.chart-panel-title{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);font-weight:600;display:flex;align-items:center;gap:8px;}
+.badge{background:var(--bg3);border:1px solid var(--border2);border-radius:3px;font-size:8px;letter-spacing:1px;padding:2px 6px;color:var(--text-dim);}
+.badge-gold{border-color:rgba(240,192,64,.4);color:var(--gold);}
+.empty-state{text-align:center;padding:32px 16px;color:var(--text-dim);font-size:11px;letter-spacing:1px;}
+.empty-state span{display:block;font-size:24px;margin-bottom:8px;opacity:.4;}
+.view-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.toggle-pill{display:inline-flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:3px 9px 3px 6px;cursor:pointer;transition:all .15s;font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text-dim);user-select:none;}
+.toggle-pill:hover{border-color:var(--border2);color:var(--text);}
+.toggle-pill.on{border-color:currentColor;}
+.toggle-pill .pill-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.compact-btn{font-family:var(--sans);font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;background:var(--bg3);border:1px solid var(--border2);color:var(--text-dim);border-radius:var(--r);padding:4px 10px;cursor:pointer;transition:all .15s;}
+.compact-btn.on{border-color:var(--accent);color:var(--accent);}
+
+/* TABS */
+.tabs-section{padding:16px 24px 28px;}
+.tabs-wrapper{position:relative;display:flex;align-items:stretch;border-bottom:1px solid var(--border);}
+.tabs-scroll-btn{background:var(--bg2);border:none;border-bottom:1px solid var(--border);color:var(--text-dim);cursor:pointer;padding:0 10px;font-size:14px;flex-shrink:0;display:none;align-items:center;justify-content:center;z-index:2;}
+.tabs-scroll-btn:hover{color:var(--text-bright);}
+.tabs-scroll-btn.visible{display:flex;}
+.tabs-nav{display:flex;gap:0;overflow:hidden;flex:1;}
+
+/* Tab groups: scenario + its crisis sibling */
+.tab-group{display:flex;flex-shrink:0;}
+.tab-group-sep{width:1px;background:var(--border2);margin:8px 0;flex-shrink:0;}
+.tab-divider{width:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.tab-divider::after{content:'';display:block;width:1px;height:60%;background:var(--border2);}
+
+.tab-btn{font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--text-dim);padding:8px 12px;cursor:pointer;white-space:nowrap;transition:all .15s;margin-bottom:-1px;display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--text-bright);border-bottom-color:var(--accent);}
+.tab-btn.crisis-sibling{padding-left:8px;padding-right:10px;}
+.tab-btn.crisis-sibling:hover{color:rgba(255,45,107,.8);}
+.tab-btn.crisis-sibling.active{color:var(--crisis);border-bottom-color:var(--crisis);}
+.tab-btn.total-tab.active{border-bottom-color:var(--gold);color:var(--gold);}
+.tab-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+.tab-panel{display:none;background:var(--bg2);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--r) var(--r);padding:16px;}
+.tab-panel.active{display:block;}
+.tab-panel-grid{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start;}
+@media(max-width:820px){.tab-panel-grid,.total-tab-content,.crisis-layout{grid-template-columns:1fr!important;}}
+
+/* STATS CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;}
+.stat-card.gold-card{border-color:rgba(240,192,64,.25);}
+.stat-card.crisis-card{border-color:rgba(255,45,107,.25);}
+.stat-label{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:4px;}
+.stat-value{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--accent2);}
+.stat-sub{font-size:9px;color:var(--text-dim);margin-top:2px;}
+.legend-row{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:10px;color:var(--text-dim);}
+.legend-line{width:22px;height:3px;border-radius:2px;}
+.total-tab-content{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start;}
+.breakdown-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:8px 12px;margin-bottom:5px;}
+.breakdown-name{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--text-bright);}
+.breakdown-dot{width:9px;height:9px;border-radius:50%;}
+.breakdown-val{font-family:var(--mono);font-size:12px;color:var(--accent2);font-weight:700;text-align:right;}
+.breakdown-pct{font-size:9px;color:var(--text-dim);text-align:right;}
+
+/* CRISIS TAB PANEL */
+.crisis-layout{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start;}
+.crisis-sidebar{display:flex;flex-direction:column;gap:10px;}
+.crisis-box{background:var(--bg3);border:1px solid rgba(255,45,107,.2);border-radius:var(--r);padding:12px;}
+.crisis-box-title{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--crisis);font-weight:600;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.crisis-event-card{background:var(--bg2);border:1px solid rgba(255,45,107,.2);border-radius:var(--r);padding:9px 10px;margin-bottom:7px;position:relative;}
+.crisis-event-card:last-child{margin-bottom:0;}
+.crisis-event-del{position:absolute;top:6px;right:7px;background:transparent;border:none;color:var(--danger);cursor:pointer;font-size:11px;opacity:.5;line-height:1;}
+.crisis-event-del:hover{opacity:1;}
+.crisis-event-title{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--crisis);margin-bottom:6px;}
+.crisis-fields{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.crisis-field label{display:block;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);margin-bottom:2px;}
+.ci{background:var(--bg2);border:1px solid rgba(255,45,107,.3);border-radius:var(--r);outline:none;color:var(--crisis);font-family:var(--mono);font-size:11px;width:100%;padding:3px 6px;}
+.ci:focus{border-color:var(--crisis);}
+.crisis-timeline{height:26px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-top:7px;overflow:hidden;position:relative;display:flex;}
+.cp-crash{background:rgba(255,45,107,.3);color:var(--crisis);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.cp-recovery{background:rgba(240,192,64,.12);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.crisis-chart-area{min-width:0;}
+.crisis-empty{text-align:center;padding:50px 20px;color:var(--crisis);opacity:.35;font-size:11px;letter-spacing:2px;}
+.crisis-empty span{display:block;font-size:30px;margin-bottom:8px;}
+.crisis-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px;}
+.diff-tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:1px 5px;border-radius:2px;}
+.diff-neg{background:rgba(255,45,107,.15);color:var(--crisis);}
+.crisis-actions{display:flex;gap:7px;margin-top:4px;}
+.crisis-actions .crisis-run-btn{flex:1;}
+.no-events-msg{font-size:10px;color:var(--text-dim);text-align:center;padding:8px;opacity:.7;}
+
+/* MODALS */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:6px;width:min(660px,92vw);max-height:90vh;overflow-y:auto;padding:22px;position:relative;}
+.modal-title{font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--text-bright);margin-bottom:5px;}
+.modal-sub{font-size:11px;color:var(--text-dim);margin-bottom:14px;line-height:1.6;}
+.modal-close{position:absolute;top:14px;right:14px;background:transparent;border:none;color:var(--text-dim);font-size:18px;cursor:pointer;}
+.modal-close:hover{color:var(--text-bright);}
+.csv-fmt{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:10px 12px;font-family:var(--mono);font-size:10px;color:var(--accent2);line-height:1.8;overflow-x:auto;margin-bottom:12px;white-space:pre;}
+.csv-fmt.crisis-fmt{color:var(--crisis);}
+.csv-cols{display:grid;grid-template-columns:auto 1fr auto;gap:5px 14px;font-size:10px;margin-bottom:14px;}
+.cname{font-family:var(--mono);color:var(--accent2);}
+.cdesc{color:var(--text-dim);}
+.cex{font-family:var(--mono);color:var(--text-dim);opacity:.6;}
+.cname.cr{color:var(--crisis);}
+.drop-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:24px;text-align:center;cursor:pointer;transition:all .2s;position:relative;}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:rgba(61,122,255,.04);}
+.drop-zone.crisis-drop:hover,.drop-zone.crisis-drop.drag{border-color:var(--crisis);background:rgba(255,45,107,.04);}
+.drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.drop-icon{font-size:22px;margin-bottom:6px;opacity:.5;}
+.drop-label{font-size:12px;color:var(--text-dim);letter-spacing:1px;}
+.drop-hint{font-size:10px;color:var(--text-dim);opacity:.5;margin-top:2px;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;}
+.btn-cancel{background:transparent;color:var(--text-dim);border:1px solid var(--border2);}
+.csv-preview{margin-top:12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:10px;display:none;}
+.csv-preview.show{display:block;}
+.csv-preview-title{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;}
+.csv-row-preview{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px;}
+.csv-cell{font-family:var(--mono);font-size:10px;background:var(--bg2);border:1px solid var(--border);border-radius:2px;padding:1px 5px;color:var(--accent2);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-main">PORTFOLIO SIM</span>
+    <span class="logo-sub">Monte Carlo · Crises · Dividendes</span>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-csv" onclick="openModal('csvModal')">⬆ Import CSV</button>
+    <div class="horizon-wrap">
+      <span class="horizon-label">Horizon</span>
+      <input type="number" class="hi" id="horizon" value="120" min="1" max="600">
+      <span class="horizon-unit">MOIS</span>
+    </div>
+  </div>
+</header>
+
+<!-- SCENARIO TABLE -->
+<div class="table-section">
+  <div class="section-header">
+    <span class="section-title">Scénarios</span>
+    <button class="btn btn-add" onclick="addRow()">+ Ajouter</button>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th></th><th>Nom</th><th>Valeur initiale</th>
+        <th>Rendement/an</th><th>Variance/an</th>
+        <th>Apport/mois</th><th>Apport/an</th>
+        <th style="color:var(--crisis)">Frais/mois</th>
+        <th style="color:var(--gold)">Dividende/an</th>
+        <th style="color:var(--gold)">Fréquence</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="scenBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- RUN BAR -->
+<div class="run-bar">
+  <div style="display:flex;align-items:center;gap:8px">
+    <span style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim)">MC</span>
+    <select class="mc-select" id="mcCount">
+      <option value="200">200</option><option value="500" selected>500</option>
+      <option value="1000">1 000</option><option value="2000">2 000</option>
+    </select>
+  </div>
+  <button class="btn btn-run" onclick="runAll()">▶ SIMULER</button>
+  <div style="display:flex;align-items:center;gap:7px;margin-left:auto">
+    <div class="status-dot" id="statusDot" style="display:none"></div>
+    <span class="status-text" id="statusText"></span>
+  </div>
+</div>
+
+<!-- DUAL CHARTS -->
+<div class="charts-row">
+  <div class="chart-panel">
+    <div class="chart-panel-head">
+      <div class="chart-panel-title">Vue Globale <span class="badge">P50 · bandes P10/P90</span></div>
+      <button class="compact-btn" id="compactBtn" onclick="toggleCompact()">COMPACT</button>
+    </div>
+    <div class="view-controls" id="viewControls" style="margin-bottom:10px"></div>
+    <div id="globalEmpty" class="empty-state"><span>📈</span>Lancez la simulation</div>
+    <canvas id="globalChart" style="display:none"></canvas>
+  </div>
+  <div class="chart-panel">
+    <div class="chart-panel-head">
+      <div class="chart-panel-title">Capital Total Agrégé <span class="badge badge-gold">Σ scénarios</span></div>
+    </div>
+    <div id="totalEmpty" class="empty-state"><span>💰</span>Lancez la simulation</div>
+    <canvas id="totalChart" style="display:none"></canvas>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-section">
+  <div class="tabs-wrapper">
+    <button class="tabs-scroll-btn" id="tabScrollLeft" onclick="scrollTabs(-1)">‹</button>
+    <div class="tabs-nav" id="tabsNav"></div>
+    <button class="tabs-scroll-btn" id="tabScrollRight" onclick="scrollTabs(1)">›</button>
+  </div>
+  <div id="tabsPanels"></div>
+</div>
+
+<!-- SCENARIO CSV MODAL -->
+<div class="modal-overlay" id="csvModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('csvModal')">✕</button>
+    <div class="modal-title">Import Scénarios CSV</div>
+    <div class="modal-sub">Une ligne d'en-tête puis une ligne par scénario. L'ordre des colonnes est libre.</div>
+    <div class="csv-fmt">nom,valeur_initiale,rendement_an,variance_an,apport_mois,apport_an,frais_mois,taux_dividende_an,frequence_dividende,couleur
+ETF World,10000,7,15,200,0,5,2,4,#3d7aff
+Obligations,5000,3,5,100,500,2,4,2,#00e5c8</div>
+    <div class="csv-cols">
+      <span class="cname">nom</span><span class="cdesc">Nom du scénario</span><span class="cex">ETF World</span>
+      <span class="cname">valeur_initiale</span><span class="cdesc">Capital de départ €</span><span class="cex">10000</span>
+      <span class="cname">rendement_an</span><span class="cdesc">Rendement annuel %</span><span class="cex">7</span>
+      <span class="cname">variance_an</span><span class="cdesc">Volatilité annuelle %</span><span class="cex">15</span>
+      <span class="cname">apport_mois</span><span class="cdesc">Versement mensuel €</span><span class="cex">200</span>
+      <span class="cname">apport_an</span><span class="cdesc">Versement annuel €</span><span class="cex">1000</span>
+      <span class="cname">frais_mois</span><span class="cdesc">Frais fixes mensuels €</span><span class="cex">5</span>
+      <span class="cname">taux_dividende_an</span><span class="cdesc">Taux dividende %</span><span class="cex">3.5</span>
+      <span class="cname">frequence_dividende</span><span class="cdesc">Versements/an : 1,2,4,12</span><span class="cex">4</span>
+      <span class="cname">couleur</span><span class="cdesc">Hex couleur (optionnel)</span><span class="cex">#3d7aff</span>
+    </div>
+    <div class="drop-zone" id="dropZone">
+      <input type="file" accept=".csv" id="csvFileInput" onchange="handleFile(this.files[0],'scen')">
+      <div class="drop-icon">📂</div>
+      <div class="drop-label">Glisser-déposer un CSV ici</div>
+      <div class="drop-hint">ou cliquer pour parcourir</div>
+    </div>
+    <div class="csv-preview" id="csvPreview">
+      <div class="csv-preview-title" id="csvPreviewTitle"></div>
+      <div id="csvPreviewRows"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('csvModal')">Annuler</button>
+      <button class="btn btn-run" id="csvImportBtn" style="display:none" onclick="importScenCsv()">Importer</button>
+    </div>
+  </div>
+</div>
+
+<!-- CRISIS CSV MODAL -->
+<div class="modal-overlay" id="crisisCsvModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('crisisCsvModal')">✕</button>
+    <div class="modal-title" style="color:var(--crisis)">Import Événements de Crise</div>
+    <div class="modal-sub">Une ligne d'en-tête puis une ligne par événement de choc.</div>
+    <div class="csv-fmt crisis-fmt">onset,profondeur,duree_crash,duree_reprise
+24,40,6,24
+72,25,4,18</div>
+    <div class="csv-cols">
+      <span class="cname cr">onset</span><span class="cdesc">Mois de déclenchement du choc</span><span class="cex">24</span>
+      <span class="cname cr">profondeur</span><span class="cdesc">Amplitude du drawdown en %</span><span class="cex">40</span>
+      <span class="cname cr">duree_crash</span><span class="cdesc">Durée de la baisse en mois</span><span class="cex">6</span>
+      <span class="cname cr">duree_reprise</span><span class="cdesc">Durée de la reprise en mois</span><span class="cex">24</span>
+    </div>
+    <div class="drop-zone crisis-drop" id="crisisDropZone">
+      <input type="file" accept=".csv" id="crisisCsvInput" onchange="handleFile(this.files[0],'crisis')">
+      <div class="drop-icon">⚡</div>
+      <div class="drop-label">Glisser-déposer un CSV de crises</div>
+      <div class="drop-hint">ou cliquer pour parcourir</div>
+    </div>
+    <div class="csv-preview" id="crisisPreview">
+      <div class="csv-preview-title" id="crisisPreviewTitle"></div>
+      <div id="crisisPreviewRows"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('crisisCsvModal')">Annuler</button>
+      <button class="btn btn-crisis-csv" id="crisisImportBtn" style="display:none" onclick="importCrisisCsv()">⚡ Importer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────
+const PALETTE=['#3d7aff','#00e5c8','#ff6b3d','#a855f7','#eab308','#ec4899','#10b981','#f97316'];
+let rows=[],rowId=0;
+let globalChart=null,totalChart=null,tabCharts={};
+let compactMode=false,visibilityMap={};
+let csvParsed=[],crisisCsvParsed=[];
+// Crisis state — shared across all crisis tabs
+let crisisEvents=[],crisisEventId=0;
+
+// ── INIT ────────────────────────────────────────────────
+function initDefaults(){
+  addRow({name:'ETF World',  initial:10000,ret:7, variance:15,monthly:200,yearly:0,  fees:5, divRate:2,  divFreq:4, color:'#3d7aff'});
+  addRow({name:'Obligations',initial:5000, ret:3, variance:5, monthly:100,yearly:500,fees:2, divRate:4,  divFreq:2, color:'#00e5c8'});
+  addRow({name:'SCPI',       initial:8000, ret:5, variance:8, monthly:0,  yearly:0,  fees:8, divRate:5.5,divFreq:4, color:'#ff6b3d'});
+  crisisEvents=[{id:++crisisEventId,onset:24,depth:40,crashMonths:6,recoveryMonths:24}];
+}
+
+function addRow(d={}){
+  const id=++rowId;
+  rows.push({id,name:d.name??`Scénario ${id}`,initial:d.initial??10000,
+    ret:d.ret??6,variance:d.variance??12,monthly:d.monthly??100,yearly:d.yearly??0,
+    fees:d.fees??0,divRate:d.divRate??3,divFreq:d.divFreq??4,
+    color:d.color||PALETTE[rows.length%PALETTE.length],result:null});
+  visibilityMap[id]=true;
+  renderTable();
+}
+
+function deleteRow(id){
+  rows=rows.filter(r=>r.id!==id);delete visibilityMap[id];
+  renderTable();renderGlobalChart();renderTotalChart();renderTabs();
+}
+
+function readTable(){
+  rows.forEach(r=>{
+    r.name    =document.getElementById(`n_${r.id}`)?.value??r.name;
+    r.initial =+document.getElementById(`i_${r.id}`)?.value||0;
+    r.ret     =+document.getElementById(`r_${r.id}`)?.value||0;
+    r.variance=+document.getElementById(`v_${r.id}`)?.value||0;
+    r.monthly =+document.getElementById(`m_${r.id}`)?.value||0;
+    r.yearly  =+document.getElementById(`y_${r.id}`)?.value||0;
+    r.fees    =+document.getElementById(`fe_${r.id}`)?.value||0;
+    r.divRate =+document.getElementById(`dr_${r.id}`)?.value||0;
+    r.divFreq =+document.getElementById(`df_${r.id}`)?.value||4;
+    r.color   =document.getElementById(`c_${r.id}`)?.value||r.color;
+  });
+}
+
+function renderTable(){
+  document.getElementById('scenBody').innerHTML=rows.map(r=>`
+  <tr>
+    <td><input type="color" class="color-swatch" id="c_${r.id}" value="${r.color}"></td>
+    <td class="cell-name"><input id="n_${r.id}" value="${r.name}"></td>
+    <td><input class="ni" id="i_${r.id}" type="number" value="${r.initial}" min="0"><span class="ul">€</span></td>
+    <td><input class="ni" id="r_${r.id}" type="number" value="${r.ret}" step="0.1"><span class="ul">%</span></td>
+    <td><input class="ni" id="v_${r.id}" type="number" value="${r.variance}" step="0.1" min="0"><span class="ul">%</span></td>
+    <td><input class="ni" id="m_${r.id}" type="number" value="${r.monthly}" min="0"><span class="ul">€</span></td>
+    <td><input class="ni" id="y_${r.id}" type="number" value="${r.yearly}" min="0"><span class="ul">€</span></td>
+    <td><input class="fi" id="fe_${r.id}" type="number" value="${r.fees}" step="0.1" min="0"><span class="uf">€</span></td>
+    <td><input class="di" id="dr_${r.id}" type="number" value="${r.divRate}" step="0.1" min="0"><span class="ug">%</span></td>
+    <td><select class="fs" id="df_${r.id}">
+      <option value="12" ${r.divFreq==12?'selected':''}>Mensuel</option>
+      <option value="4"  ${r.divFreq==4 ?'selected':''}>Trimestriel</option>
+      <option value="2"  ${r.divFreq==2 ?'selected':''}>Semestriel</option>
+      <option value="1"  ${r.divFreq==1 ?'selected':''}>Annuel</option>
+    </select></td>
+    <td><button class="btn btn-del" onclick="deleteRow(${r.id})">✕</button></td>
+  </tr>`).join('');
+}
+
+// ── SIMULATION ──────────────────────────────────────────
+function randn(){let u,v;do{u=Math.random();}while(!u);do{v=Math.random();}while(!v);return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+function buildCrisisMods(events,horizon){
+  const mods=new Array(horizon+1).fill(0);
+  events.forEach(ev=>{
+    const cf=Math.pow(1-ev.depth/100,1/Math.max(1,ev.crashMonths))-1;
+    for(let t=ev.onset;t<ev.onset+ev.crashMonths&&t<=horizon;t++) mods[t]+=cf;
+    const rp=(ev.depth/100)/Math.max(1,ev.recoveryMonths);
+    for(let t=ev.onset+ev.crashMonths;t<ev.onset+ev.crashMonths+ev.recoveryMonths&&t<=horizon;t++) mods[t]+=rp;
+  });
+  return mods;
+}
+
+function simulate(row,horizon,nSim,cmods=null){
+  const mu=row.ret/100/12,sig=row.variance/100/Math.sqrt(12);
+  const dp2=row.divFreq>0?Math.round(12/row.divFreq):1e9;
+  const dpm=(row.divRate/100)/(row.divFreq||1);
+  function path(stoch,cm){
+    const p=[row.initial];let cd=0;const dp=[0];
+    for(let t=1;t<=horizon;t++){
+      let v=p[t-1];
+      v=stoch?v*Math.exp((mu-.5*sig*sig)+sig*randn()):v*(1+mu);
+      if(cm&&cm[t])v*=(1+cm[t]);
+      v+=row.monthly-row.fees;
+      if(t%12===0)v+=row.yearly;
+      if(t%dp2===0){const d=v*dpm;cd+=d;v+=d;}
+      p.push(Math.max(0,v));dp.push(cd);
+    }
+    return{p,dp};
+  }
+  const all=Array.from({length:nSim},()=>path(true,cmods).p);
+  const det=path(false,cmods);
+  const p10=[],p25=[],p50=[],p75=[],p90=[];
+  for(let t=0;t<=horizon;t++){
+    const v=all.map(a=>a[t]).sort((a,b)=>a-b);
+    const q=x=>v[Math.floor(x*(nSim-1))];
+    p10.push(q(.1));p25.push(q(.25));p50.push(q(.5));p75.push(q(.75));p90.push(q(.9));
+  }
+  const inv=Array.from({length:horizon+1},(_,t)=>row.initial+(row.monthly-row.fees)*t+row.yearly*Math.floor(t/12));
+  return{p10,p25,p50,p75,p90,det:det.p,detDiv:det.dp,inv};
+}
+
+function runAll(){
+  readTable();if(!rows.length)return;
+  const h=+document.getElementById('horizon').value||120;
+  const n=+document.getElementById('mcCount').value||500;
+  document.getElementById('statusDot').style.display='block';
+  document.getElementById('statusText').textContent=`Calcul… (${n}×${rows.length})`;
+  setTimeout(()=>{
+    rows.forEach(r=>{r.result=simulate(r,h,n);});
+    renderViewControls();renderGlobalChart(h);renderTotalChart(h);renderTabs(h);
+    document.getElementById('statusText').textContent=`${n} sim/scénario · ✓`;
+  },50);
+}
+
+// ── HELPERS ─────────────────────────────────────────────
+const fmt=v=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);
+const fmtP=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+function h2r(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},${a})`;}
+function lbl(h){return Array.from({length:h+1},(_,i)=>i===0?'0':i%12===0?`${i/12}a`:h<=60&&i%6===0?`${i}m`:'');}
+
+function copts(h,compact=false){
+  return{responsive:true,animation:{duration:280},interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{display:true,labels:{color:'#5a6180',font:{family:"'Barlow Condensed',sans-serif",size:10},
+        filter:i=>!i.text.startsWith('_'),boxWidth:16,padding:8}},
+      tooltip:{backgroundColor:'#0e1018',borderColor:'#1e2235',borderWidth:1,
+        titleColor:'#c8cfe0',bodyColor:'#8892a8',
+        titleFont:{family:"'Barlow Condensed',sans-serif",size:11,weight:'600'},
+        bodyFont:{family:"'Courier Prime',monospace",size:11},padding:10,
+        callbacks:{label:c=>c.dataset.label?.startsWith('_')?null:`  ${c.dataset.label}: ${fmt(c.parsed.y)}`}
+      }
+    },
+    scales:{
+      x:{grid:{color:'rgba(30,34,53,.9)',drawTicks:false},
+         ticks:{color:'#3a4060',font:{family:"'Courier Prime',monospace",size:8},maxRotation:0,autoSkip:true,maxTicksLimit:compact?8:16},
+         border:{color:'#1e2235'}},
+      y:{grid:{color:'rgba(30,34,53,.9)'},
+         ticks:{color:'#3a4060',font:{family:"'Courier Prime',monospace",size:8},
+           callback:v=>v>=1e6?(v/1e6).toFixed(1)+'M€':v>=1e3?(v/1e3).toFixed(0)+'k€':v+'€'},
+         border:{color:'#1e2235'}}
+    }};
+}
+
+function bds(res,hex){const r=a=>h2r(hex,a);return[
+  {label:'_p10',data:res.p10,borderColor:'transparent',backgroundColor:r(.07),fill:false,pointRadius:0,tension:.4},
+  {label:'_p90',data:res.p90,borderColor:'transparent',backgroundColor:r(.07),fill:'-1', pointRadius:0,tension:.4},
+  {label:'_p25',data:res.p25,borderColor:'transparent',backgroundColor:r(.09),fill:false,pointRadius:0,tension:.4},
+  {label:'_p75',data:res.p75,borderColor:'transparent',backgroundColor:r(.09),fill:'-1', pointRadius:0,tension:.4},
+];}
+
+// ── VIEW CONTROLS ────────────────────────────────────────
+function renderViewControls(){
+  document.getElementById('viewControls').innerHTML=rows.filter(r=>r.result).map(row=>`
+    <span class="toggle-pill ${visibilityMap[row.id]!==false?'on':''}"
+      style="color:${visibilityMap[row.id]!==false?row.color:'#5a6180'}"
+      onclick="toggleRow(${row.id})">
+      <span class="pill-dot" style="background:${row.color}"></span>${row.name}
+    </span>`).join('');
+}
+function toggleRow(id){visibilityMap[id]=!visibilityMap[id];renderViewControls();renderGlobalChart(+document.getElementById('horizon').value||120);}
+function toggleCompact(){compactMode=!compactMode;document.getElementById('compactBtn').classList.toggle('on',compactMode);renderGlobalChart(+document.getElementById('horizon').value||120);}
+
+// ── GLOBAL CHART ─────────────────────────────────────────
+function renderGlobalChart(h=120){
+  const cvs=document.getElementById('globalChart'),emp=document.getElementById('globalEmpty');
+  const ready=rows.filter(r=>r.result&&visibilityMap[r.id]!==false);
+  if(!rows.some(r=>r.result)){cvs.style.display='none';emp.style.display='block';return;}
+  cvs.style.display='block';emp.style.display='none';
+  if(globalChart){globalChart.destroy();globalChart=null;}
+  const ds=[];
+  ready.forEach(row=>{
+    if(compactMode){
+      ds.push({label:row.name,data:row.result.p50,borderColor:row.color,backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:.4,fill:false});
+      ds.push({label:`_inv_${row.id}`,data:row.result.inv,borderColor:h2r(row.color,.25),backgroundColor:'transparent',borderWidth:.8,borderDash:[4,4],pointRadius:0,fill:false});
+    }else{
+      ds.push(...bds(row.result,row.color));
+      ds.push({label:row.name,data:row.result.p50,borderColor:row.color,backgroundColor:'transparent',borderWidth:2.5,pointRadius:0,tension:.4,fill:false});
+      ds.push({label:`${row.name} (investi)`,data:row.result.inv,borderColor:h2r(row.color,.3),backgroundColor:'transparent',borderWidth:1,borderDash:[4,4],pointRadius:0,fill:false});
+    }
+  });
+  globalChart=new Chart(cvs,{type:'line',data:{labels:lbl(h),datasets:ds},options:copts(h,compactMode)});
+}
+
+// ── TOTAL CHART ──────────────────────────────────────────
+function renderTotalChart(h=120){
+  const cvs=document.getElementById('totalChart'),emp=document.getElementById('totalEmpty');
+  const ready=rows.filter(r=>r.result);
+  if(!ready.length){cvs.style.display='none';emp.style.display='block';return;}
+  cvs.style.display='block';emp.style.display='none';
+  if(totalChart){totalChart.destroy();totalChart=null;}
+  const sm=fn=>Array.from({length:h+1},(_,t)=>ready.reduce((s,r)=>s+fn(r)[t],0));
+  const stackDs=ready.map((row,i)=>({label:row.name,data:row.result.p50,borderColor:row.color,backgroundColor:h2r(row.color,.18),borderWidth:1.5,pointRadius:0,tension:.4,fill:i===0?'origin':'-1'}));
+  totalChart=new Chart(cvs,{type:'line',data:{labels:lbl(h),datasets:[
+    ...stackDs,
+    {label:'_tp10',data:sm(r=>r.result.p10),borderColor:'rgba(255,255,255,.1)',backgroundColor:'transparent',borderWidth:1,borderDash:[3,5],pointRadius:0,fill:false},
+    {label:'_tp90',data:sm(r=>r.result.p90),borderColor:'rgba(255,255,255,.1)',backgroundColor:'transparent',borderWidth:1,borderDash:[3,5],pointRadius:0,fill:false},
+    {label:'Total Σ P50',data:sm(r=>r.result.p50),borderColor:'#f0c040',backgroundColor:'transparent',borderWidth:2.5,pointRadius:0,tension:.4,fill:false},
+    {label:'Capital investi Σ',data:sm(r=>r.result.inv),borderColor:'rgba(240,192,64,.35)',backgroundColor:'transparent',borderWidth:1.2,borderDash:[5,5],pointRadius:0,fill:false},
+    {label:'Dividendes Σ',data:sm(r=>r.result.detDiv),borderColor:'rgba(240,192,64,.55)',backgroundColor:'rgba(240,192,64,.04)',borderWidth:1.2,borderDash:[2,4],pointRadius:0,tension:.4,fill:'origin'},
+  ]},options:copts(h)});
+}
+
+// ── CRISIS EVENTS UI ─────────────────────────────────────
+function crisisEventsHTML(){
+  if(!crisisEvents.length) return `<div class="no-events-msg">Aucun événement. Cliquez + pour ajouter.</div>`;
+  return crisisEvents.map(ev=>{
+    const tot=ev.crashMonths+ev.recoveryMonths;
+    const cp=(ev.crashMonths/tot*100).toFixed(1), rp=(ev.recoveryMonths/tot*100).toFixed(1);
+    return`<div class="crisis-event-card">
+      <button class="crisis-event-del" onclick="delCrisisEv(${ev.id})">✕</button>
+      <div class="crisis-event-title">Choc #${ev.id}</div>
+      <div class="crisis-fields">
+        <div class="crisis-field"><label>Onset (mois)</label><input class="ci" type="number" value="${ev.onset}" min="1" oninput="updCrisisEv(${ev.id},'onset',this.value)"></div>
+        <div class="crisis-field"><label>Profondeur (%)</label><input class="ci" type="number" value="${ev.depth}" min="1" max="99" oninput="updCrisisEv(${ev.id},'depth',this.value)"></div>
+        <div class="crisis-field"><label>Durée crash (m)</label><input class="ci" type="number" value="${ev.crashMonths}" min="1" oninput="updCrisisEv(${ev.id},'crashMonths',this.value)"></div>
+        <div class="crisis-field"><label>Durée reprise (m)</label><input class="ci" type="number" value="${ev.recoveryMonths}" min="1" oninput="updCrisisEv(${ev.id},'recoveryMonths',this.value)"></div>
+      </div>
+      <div class="crisis-timeline">
+        <div class="cp-crash" style="width:${cp}%">CRASH −${ev.depth}%</div>
+        <div class="cp-recovery" style="width:${rp}%">REPRISE</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addCrisisEv(){
+  const h=+document.getElementById('horizon').value||120;
+  crisisEvents.push({id:++crisisEventId,onset:Math.round(h/4),depth:30,crashMonths:6,recoveryMonths:18});
+  refreshCrisisSidebars();
+}
+function delCrisisEv(id){crisisEvents=crisisEvents.filter(e=>e.id!==id);refreshCrisisSidebars();}
+function updCrisisEv(id,key,val){const e=crisisEvents.find(e=>e.id===id);if(e)e[key]=+val;refreshCrisisSidebars();}
+function refreshCrisisSidebars(){document.querySelectorAll('.crisis-events-slot').forEach(el=>el.innerHTML=crisisEventsHTML());}
+
+// ── TABS ─────────────────────────────────────────────────
+function renderTabs(h=120){
+  const nav=document.getElementById('tabsNav'),panels=document.getElementById('tabsPanels');
+  Object.values(tabCharts).forEach(c=>c.destroy());tabCharts={};
+  const ready=rows.filter(r=>r.result);
+  nav.innerHTML='';panels.innerHTML='';
+  if(!ready.length){updateTabArrows();return;}
+  const FREQ={12:'Mensuel',4:'Trimestriel',2:'Semestriel',1:'Annuel'};
+
+  // Build nav: [S1][⚡] [S2][⚡] ... | [TOTAL]
+  let navHTML='';
+  ready.forEach((row,i)=>{
+    navHTML+=`<div class="tab-group">
+      <button class="tab-btn ${i===0?'active':''}" onclick="switchTab('tab_${row.id}')" id="tbtn_${row.id}">
+        <span class="tab-dot" style="background:${row.color}"></span>${row.name}
+      </button>
+      <button class="tab-btn crisis-sibling" onclick="switchTab('tabC_${row.id}')" id="tbtn_C${row.id}" title="Simulation de crise — ${row.name}">⚡</button>
+    </div>
+    <div class="tab-divider"></div>`;
+  });
+  navHTML+=`<button class="tab-btn total-tab" onclick="switchTab('tab_TOTAL')" id="tbtn_TOTAL">
+    <span class="tab-dot" style="background:var(--gold)"></span>TOTAL</button>`;
+  nav.innerHTML=navHTML;
+
+  // Build panels
+  let panelsHTML='';
+
+  ready.forEach((row,i)=>{
+    const res=row.result;
+    const p50f=res.p50[h],p10f=res.p10[h],p90f=res.p90[h],inv=res.inv[h],div=res.detDiv[h];
+    const gain=((p50f-inv)/inv*100);
+    // Normal scenario panel
+    panelsHTML+=`<div class="tab-panel ${i===0?'active':''}" id="tab_${row.id}">
+      <div class="tab-panel-grid">
+        <canvas id="tc_${row.id}"></canvas>
+        <div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">P50 final</div><div class="stat-value">${fmt(p50f)}</div><div class="stat-sub">Médiane</div></div>
+            <div class="stat-card"><div class="stat-label">P90</div><div class="stat-value" style="color:var(--success)">${fmt(p90f)}</div><div class="stat-sub">Haussier</div></div>
+            <div class="stat-card"><div class="stat-label">P10</div><div class="stat-value" style="color:var(--accent3)">${fmt(p10f)}</div><div class="stat-sub">Baissier</div></div>
+            <div class="stat-card"><div class="stat-label">Capital versé net</div><div class="stat-value" style="color:var(--text)">${fmt(inv)}</div><div class="stat-sub">Apports − frais</div></div>
+            <div class="stat-card gold-card"><div class="stat-label" style="color:var(--gold)">Dividendes réinvestis</div><div class="stat-value" style="color:var(--gold)">${fmt(div)}</div><div class="stat-sub">${row.divRate}% · ${FREQ[row.divFreq]||'—'}</div></div>
+            <div class="stat-card crisis-card"><div class="stat-label" style="color:var(--crisis)">Frais cumulés</div><div class="stat-value" style="color:var(--crisis)">${fmt(row.fees*h)}</div><div class="stat-sub">${fmt(row.fees)}/mois × ${h}m</div></div>
+          </div>
+          <div class="stat-card" style="margin-top:7px"><div class="stat-label">Performance P50</div><div class="stat-value" style="color:${gain>=0?'var(--success)':'var(--danger)'}">${fmtP(gain)}</div><div class="stat-sub">vs capital net versé</div></div>
+          <div class="legend-row"><div class="legend-line" style="background:${row.color}"></div>P50 médiane</div>
+          <div class="legend-row"><div class="legend-line" style="background:${row.color};opacity:.3"></div>Capital investi net</div>
+          <div class="legend-row"><div class="legend-line" style="background:var(--gold);opacity:.7"></div>Dividendes cumulés</div>
+          <div class="legend-row"><div style="width:22px;height:8px;background:${h2r(row.color,.12)};border-radius:2px"></div>Plage P10–P90</div>
+        </div>
+      </div>
+    </div>`;
+
+    // Crisis panel for this scenario
+    panelsHTML+=`<div class="tab-panel" id="tabC_${row.id}">
+      <div class="crisis-layout">
+        <div class="crisis-sidebar">
+          <div class="crisis-box">
+            <div class="crisis-box-title">
+              <span>⚡ Événements de choc</span>
+              <div style="display:flex;gap:5px">
+                <button class="btn btn-crisis-csv btn-sm" onclick="openModal('crisisCsvModal')">⬆ CSV</button>
+                <button class="btn btn-crisis-add btn-sm" onclick="addCrisisEv()">+</button>
+              </div>
+            </div>
+            <div class="crisis-events-slot">${crisisEventsHTML()}</div>
+          </div>
+          <button class="crisis-run-btn" onclick="runCrisisFor(${row.id})">⚡ SIMULER CRISE — ${row.name.toUpperCase()}</button>
+        </div>
+        <div class="crisis-chart-area" id="crisisArea_${row.id}">
+          <div class="crisis-empty"><span>⚡</span>Configurez les chocs puis lancez</div>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  // TOTAL panel
+  const tp50f=ready.reduce((s,r)=>s+r.result.p50[h],0);
+  const tp90f=ready.reduce((s,r)=>s+r.result.p90[h],0);
+  const tp10f=ready.reduce((s,r)=>s+r.result.p10[h],0);
+  const tinv=ready.reduce((s,r)=>s+r.result.inv[h],0);
+  const tdiv=ready.reduce((s,r)=>s+r.result.detDiv[h],0);
+  const tfees=ready.reduce((s,r)=>s+r.fees*h,0);
+  const tgain=((tp50f-tinv)/tinv*100);
+  const breakdown=ready.map(r=>{const v=r.result.p50[h],p=(v/tp50f*100).toFixed(1);return`<div class="breakdown-row"><div class="breakdown-name"><span class="breakdown-dot" style="background:${r.color}"></span>${r.name}</div><div><div class="breakdown-val">${fmt(v)}</div><div class="breakdown-pct">${p}%</div></div></div>`;}).join('');
+  panelsHTML+=`<div class="tab-panel" id="tab_TOTAL">
+    <div class="total-tab-content">
+      <canvas id="tc_TOTAL"></canvas>
+      <div>
+        <div class="stats-grid" style="margin-bottom:10px">
+          <div class="stat-card gold-card"><div class="stat-label" style="color:var(--gold)">Total P50</div><div class="stat-value" style="color:var(--gold)">${fmt(tp50f)}</div></div>
+          <div class="stat-card"><div class="stat-label">Total P90</div><div class="stat-value" style="color:var(--success)">${fmt(tp90f)}</div></div>
+          <div class="stat-card"><div class="stat-label">Total P10</div><div class="stat-value" style="color:var(--accent3)">${fmt(tp10f)}</div></div>
+          <div class="stat-card gold-card"><div class="stat-label" style="color:var(--gold)">Dividendes Σ</div><div class="stat-value" style="color:var(--gold)">${fmt(tdiv)}</div></div>
+          <div class="stat-card"><div class="stat-label">Capital versé Σ</div><div class="stat-value" style="color:var(--text)">${fmt(tinv)}</div></div>
+          <div class="stat-card crisis-card"><div class="stat-label" style="color:var(--crisis)">Frais Σ</div><div class="stat-value" style="color:var(--crisis)">${fmt(tfees)}</div></div>
+        </div>
+        <div class="stat-card" style="margin-bottom:10px"><div class="stat-label">Performance P50</div><div class="stat-value" style="color:${tgain>=0?'var(--success)':'var(--danger)'}">${fmtP(tgain)}</div></div>
+        <div class="section-title" style="margin-bottom:6px">Répartition P50</div>${breakdown}
+      </div>
+    </div>
+  </div>`;
+
+  panels.innerHTML=panelsHTML;
+
+  // Build scenario charts
+  ready.forEach(row=>{
+    const cvs=document.getElementById(`tc_${row.id}`);if(!cvs)return;
+    const res=row.result,r=a=>h2r(row.color,a);
+    tabCharts[row.id]=new Chart(cvs,{type:'line',data:{labels:lbl(h),datasets:[
+      ...bds(res,row.color),
+      {label:'Médiane (P50)',data:res.p50,borderColor:row.color,backgroundColor:'transparent',borderWidth:2.5,pointRadius:0,tension:.4,fill:false},
+      {label:'Capital investi net',data:res.inv,borderColor:r(.35),backgroundColor:'transparent',borderWidth:1,borderDash:[5,5],pointRadius:0,fill:false},
+      {label:'Dividendes réinvestis',data:res.detDiv,borderColor:'rgba(240,192,64,.75)',backgroundColor:'rgba(240,192,64,.05)',borderWidth:1.5,borderDash:[3,4],pointRadius:0,tension:.4,fill:'origin'},
+    ]},options:copts(h)});
+  });
+
+  // Total chart
+  const tcvs=document.getElementById('tc_TOTAL');
+  if(tcvs){
+    const sm=fn=>Array.from({length:h+1},(_,t)=>ready.reduce((s,r)=>s+fn(r)[t],0));
+    const stDs=ready.map((row,i)=>({label:row.name,data:row.result.p50,borderColor:row.color,backgroundColor:h2r(row.color,.18),borderWidth:1.5,pointRadius:0,tension:.4,fill:i===0?'origin':'-1'}));
+    tabCharts['TOTAL']=new Chart(tcvs,{type:'line',data:{labels:lbl(h),datasets:[...stDs,
+      {label:'_tp10',data:sm(r=>r.result.p10),borderColor:'rgba(255,255,255,.1)',backgroundColor:'transparent',borderWidth:1,borderDash:[3,5],pointRadius:0,fill:false},
+      {label:'_tp90',data:sm(r=>r.result.p90),borderColor:'rgba(255,255,255,.1)',backgroundColor:'transparent',borderWidth:1,borderDash:[3,5],pointRadius:0,fill:false},
+      {label:'Total Σ P50',data:sm(r=>r.result.p50),borderColor:'#f0c040',backgroundColor:'transparent',borderWidth:2.5,pointRadius:0,tension:.4,fill:false},
+      {label:'Capital investi Σ',data:sm(r=>r.result.inv),borderColor:'rgba(240,192,64,.35)',backgroundColor:'transparent',borderWidth:1.2,borderDash:[5,5],pointRadius:0,fill:false},
+    ]},options:copts(h)});
+  }
+
+  setTimeout(updateTabArrows,60);
+}
+
+// ── PER-SCENARIO CRISIS RUN ──────────────────────────────
+function runCrisisFor(rowId){
+  readTable();
+  const row=rows.find(r=>r.id===rowId);
+  if(!row?.result){alert('Simulez d\'abord ce scénario (▶ SIMULER).');return;}
+  if(!crisisEvents.length){alert('Ajoutez au moins un événement de crise.');return;}
+  const h=+document.getElementById('horizon').value||120;
+  const n=+document.getElementById('mcCount').value||500;
+  const cmods=buildCrisisMods(crisisEvents,h);
+  const cr=simulate(row,h,n,cmods);
+  const nr=row.result;
+  renderCrisisArea(rowId,row,nr,cr,h);
+}
+
+function renderCrisisArea(rowId,row,nr,cr,h){
+  const area=document.getElementById(`crisisArea_${rowId}`);if(!area)return;
+  const nf=nr.p50[h],cf=cr.p50[h],dd=((cf-nf)/nf*100);
+  // max drawdown vs normal
+  let mdd=0;for(let t=0;t<=h;t++){const d=(cr.p50[t]-nr.p50[t])/nr.p50[t]*100;if(d<mdd)mdd=d;}
+  // recovery: first t where crisis >= 98% of normal
+  const earliest=Math.min(...crisisEvents.map(e=>e.onset));
+  let rec=null;for(let t=earliest;t<=h;t++){if(cr.p50[t]>=nr.p50[t]*.98){rec=t;break;}}
+
+  const canvasId=`crisisChart_${rowId}`;
+  area.innerHTML=`
+    <canvas id="${canvasId}"></canvas>
+    <div class="crisis-stats-row">
+      <div class="stat-card"><div class="stat-label">P50 Normal final</div><div class="stat-value" style="color:var(--accent)">${fmt(nf)}</div><div class="stat-sub">Sans choc</div></div>
+      <div class="stat-card crisis-card"><div class="stat-label" style="color:var(--crisis)">P50 Crise final</div><div class="stat-value" style="color:var(--crisis)">${fmt(cf)}</div><div class="stat-sub">Impact <span class="diff-tag diff-neg">${fmtP(dd)}</span></div></div>
+      <div class="stat-card"><div class="stat-label">Drawdown max</div><div class="stat-value" style="color:var(--danger)">${mdd.toFixed(1)}%</div><div class="stat-sub">vs trajectoire normale</div></div>
+      <div class="stat-card"><div class="stat-label">Perte absolue</div><div class="stat-value" style="color:var(--danger)">${fmt(cf-nf)}</div><div class="stat-sub">P50 normal − crise</div></div>
+      <div class="stat-card"><div class="stat-label">Reprise estimée</div><div class="stat-value" style="color:var(--gold)">${rec?`M${rec} (${(rec/12).toFixed(1)}a)`:'Non atteinte'}</div><div class="stat-sub">≥98% du normal</div></div>
+      <div class="stat-card"><div class="stat-label">Chocs configurés</div><div class="stat-value" style="color:var(--text-bright)">${crisisEvents.length}</div><div class="stat-sub">${crisisEvents.map(e=>`−${e.depth}% @M${e.onset}`).join(', ')}</div></div>
+    </div>`;
+
+  if(tabCharts[`C_${rowId}`]){tabCharts[`C_${rowId}`].destroy();}
+  const cvs=document.getElementById(canvasId);if(!cvs)return;
+  tabCharts[`C_${rowId}`]=new Chart(cvs,{type:'line',data:{labels:lbl(h),datasets:[
+    {label:'_np10',data:nr.p10,borderColor:'transparent',backgroundColor:h2r(row.color,.06),fill:false,pointRadius:0,tension:.4},
+    {label:'_np90',data:nr.p90,borderColor:'transparent',backgroundColor:h2r(row.color,.06),fill:'-1', pointRadius:0,tension:.4},
+    {label:'_cp10',data:cr.p10,borderColor:'transparent',backgroundColor:'rgba(255,45,107,.08)',fill:false,pointRadius:0,tension:.4},
+    {label:'_cp90',data:cr.p90,borderColor:'transparent',backgroundColor:'rgba(255,45,107,.08)',fill:'-1', pointRadius:0,tension:.4},
+    {label:`${row.name} — Normal P50`,data:nr.p50,borderColor:row.color,backgroundColor:'transparent',borderWidth:2,borderDash:[7,3],pointRadius:0,tension:.4,fill:false},
+    {label:`${row.name} — Crise P50`, data:cr.p50,borderColor:'#ff2d6b',backgroundColor:'transparent',borderWidth:2.5,pointRadius:0,tension:.4,fill:false},
+    {label:'Capital investi net',data:nr.inv,borderColor:h2r(row.color,.25),backgroundColor:'transparent',borderWidth:1,borderDash:[4,4],pointRadius:0,fill:false},
+  ]},options:copts(h)});
+}
+
+// ── TABS NAVIGATION ──────────────────────────────────────
+function switchTab(id){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+  const rid=id.replace('tabC_','C').replace('tab_','');
+  const btn=document.getElementById(`tbtn_${rid}`);
+  if(btn){
+    btn.classList.add('active');
+    const nav=document.getElementById('tabsNav');
+    nav.scrollLeft=btn.offsetLeft-nav.offsetWidth/2+btn.offsetWidth/2;
+  }
+}
+function updateTabArrows(){
+  const nav=document.getElementById('tabsNav');
+  const l=document.getElementById('tabScrollLeft'),r=document.getElementById('tabScrollRight');
+  const hs=nav.scrollWidth>nav.clientWidth+2;
+  l.classList.toggle('visible',hs&&nav.scrollLeft>2);
+  r.classList.toggle('visible',hs&&nav.scrollLeft<nav.scrollWidth-nav.clientWidth-2);
+}
+function scrollTabs(dir){document.getElementById('tabsNav').scrollBy({left:dir*160,behavior:'smooth'});setTimeout(updateTabArrows,200);}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('tabsNav').addEventListener('scroll',updateTabArrows);
+  window.addEventListener('resize',updateTabArrows);
+});
+
+// ── MODALS ───────────────────────────────────────────────
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// Drag-drop
+['dropZone','crisisDropZone'].forEach(dzId=>{
+  const dz=document.getElementById(dzId);
+  dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag');});
+  dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+  dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');
+    const f=e.dataTransfer.files[0];if(f)handleFile(f,dzId==='dropZone'?'scen':'crisis');});
+});
+
+function handleFile(file,type){
+  if(!file)return;
+  const r=new FileReader();r.onload=e=>type==='scen'?parseScenCsv(e.target.result):parseCrisisCsv(e.target.result);
+  r.readAsText(file,'UTF-8');
+}
+
+// Scenario CSV parse
+function parseScenCsv(text){
+  const lines=text.trim().split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2)return alert('Fichier invalide.');
+  const hds=lines[0].split(',').map(h=>h.trim().toLowerCase());
+  const FM={nom:'name',valeur_initiale:'initial',rendement_an:'ret',variance_an:'variance',
+    apport_mois:'monthly',apport_an:'yearly',frais_mois:'fees',
+    taux_dividende_an:'divRate',frequence_dividende:'divFreq',couleur:'color'};
+  const miss=['nom','valeur_initiale','rendement_an','variance_an'].filter(r=>!hds.includes(r));
+  if(miss.length)return alert(`Colonnes manquantes: ${miss.join(', ')}`);
+  csvParsed=[];const prev=[];
+  for(let i=1;i<lines.length;i++){
+    const cells=lines[i].split(',').map(c=>c.trim());if(cells.every(c=>!c))continue;
+    const o={};hds.forEach((h,idx)=>{const k=FM[h];if(k)o[k]=cells[idx]||'';});
+    const row={name:o.name||`S${i}`,initial:parseFloat(o.initial)||0,ret:parseFloat(o.ret)||0,
+      variance:parseFloat(o.variance)||0,monthly:parseFloat(o.monthly)||0,yearly:parseFloat(o.yearly)||0,
+      fees:parseFloat(o.fees)||0,divRate:parseFloat(o.divRate)||0,divFreq:parseInt(o.divFreq)||4,
+      color:o.color&&/^#[0-9a-fA-F]{6}$/.test(o.color)?o.color:PALETTE[csvParsed.length%PALETTE.length]};
+    csvParsed.push(row);
+    prev.push(`<div class="csv-row-preview">
+      <span class="csv-cell">${row.name}</span><span class="csv-cell">${fmt(row.initial)}</span>
+      <span class="csv-cell">${row.ret}%</span><span class="csv-cell">σ${row.variance}%</span>
+      <span class="csv-cell" style="color:var(--crisis)">−${row.fees}€/m</span>
+      <span class="csv-cell" style="color:var(--gold)">div ${row.divRate}%</span>
+      <span class="csv-cell" style="background:${row.color};color:#000;border-color:transparent">${row.color}</span>
+    </div>`);
+  }
+  if(!csvParsed.length)return alert('Aucune ligne valide.');
+  document.getElementById('csvPreviewTitle').textContent=`${csvParsed.length} scénario(s) détecté(s)`;
+  document.getElementById('csvPreviewRows').innerHTML=prev.join('');
+  document.getElementById('csvPreview').classList.add('show');
+  document.getElementById('csvImportBtn').style.display='block';
+}
+
+function importScenCsv(){
+  if(!csvParsed.length)return;
+  rows=[];rowId=0;visibilityMap={};
+  csvParsed.forEach(r=>addRow(r));rows.forEach(r=>r.result=null);
+  closeModal('csvModal');csvParsed=[];
+  renderViewControls();renderGlobalChart();renderTotalChart();renderTabs();
+}
+
+// Crisis CSV parse
+function parseCrisisCsv(text){
+  const lines=text.trim().split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2)return alert('Fichier invalide.');
+  const hds=lines[0].split(',').map(h=>h.trim().toLowerCase());
+  const req=['onset','profondeur','duree_crash','duree_reprise'];
+  const miss=req.filter(r=>!hds.includes(r));
+  if(miss.length)return alert(`Colonnes manquantes: ${miss.join(', ')}`);
+  crisisCsvParsed=[];const prev=[];
+  for(let i=1;i<lines.length;i++){
+    const cells=lines[i].split(',').map(c=>c.trim());if(cells.every(c=>!c))continue;
+    const o={};hds.forEach((h,idx)=>o[h]=cells[idx]||'');
+    const ev={onset:parseInt(o.onset)||1,depth:parseFloat(o.profondeur)||20,
+      crashMonths:parseInt(o.duree_crash)||6,recoveryMonths:parseInt(o.duree_reprise)||12};
+    crisisCsvParsed.push(ev);
+    prev.push(`<div class="csv-row-preview">
+      <span class="csv-cell" style="color:var(--crisis)">M${ev.onset}</span>
+      <span class="csv-cell" style="color:var(--crisis)">−${ev.depth}%</span>
+      <span class="csv-cell">crash ${ev.crashMonths}m</span>
+      <span class="csv-cell">reprise ${ev.recoveryMonths}m</span>
+    </div>`);
+  }
+  if(!crisisCsvParsed.length)return alert('Aucune ligne valide.');
+  document.getElementById('crisisPreviewTitle').textContent=`${crisisCsvParsed.length} choc(s) détecté(s)`;
+  document.getElementById('crisisPreviewRows').innerHTML=prev.join('');
+  document.getElementById('crisisPreview').classList.add('show');
+  document.getElementById('crisisImportBtn').style.display='block';
+}
+
+function importCrisisCsv(){
+  if(!crisisCsvParsed.length)return;
+  crisisEvents=crisisCsvParsed.map(ev=>({...ev,id:++crisisEventId}));
+  crisisCsvParsed=[];
+  closeModal('crisisCsvModal');
+  refreshCrisisSidebars();
+  document.getElementById('crisisPreview').classList.remove('show');
+  document.getElementById('crisisImportBtn').style.display='none';
+}
+
+// ── INIT ─────────────────────────────────────────────────
+initDefaults();
+</script>
+</body>
+</html>
